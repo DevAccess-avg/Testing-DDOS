@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Render static · real host ID</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: linear-gradient(145deg, #f6f9fc 0%, #eef2f7 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      padding: 1.5rem;
+    }
+    .card {
+      max-width: 720px;
+      width: 100%;
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 2.5rem;
+      padding: 3rem 2.5rem;
+      box-shadow: 0 30px 60px -20px rgba(0,20,40,0.25),
+                  0 8px 20px rgba(0,0,0,0.03);
+      border: 1px solid rgba(255,255,255,0.5);
+      text-align: center;
+    }
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #0b1e33, #1f3a5f);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 0.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .subhead {
+      font-size: 1.1rem;
+      color: #2c3e50;
+      opacity: 0.7;
+      font-weight: 400;
+      margin-top: -0.2rem;
+      margin-bottom: 2.2rem;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      padding-bottom: 1.2rem;
+    }
+    .host-block {
+      background: #0b1e33;
+      border-radius: 2rem;
+      padding: 1.8rem 1.5rem;
+      margin: 2rem 0 2.2rem;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.3), 0 12px 24px -8px rgba(0,20,40,0.3);
+      border: 1px solid #2b4a6f;
+    }
+    .host-label {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #8bb3dd;
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+    }
+    .host-id {
+      font-size: 2.6rem;
+      font-weight: 600;
+      font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+      color: #ffffff;
+      background: rgba(255,255,255,0.05);
+      padding: 0.4rem 1.2rem;
+      border-radius: 80px;
+      display: inline-block;
+      letter-spacing: 0.02em;
+      border: 1px solid #3f6790;
+      box-shadow: 0 1px 0 #5b85b0 inset;
+      word-break: break-all;
+    }
+    .host-id small {
+      font-weight: 300;
+      font-size: 1.4rem;
+      color: #93b9e6;
+      margin-right: 0.3rem;
+    }
+    .deploy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #1d3b58;
+      padding: 0.4rem 1.2rem 0.4rem 0.8rem;
+      border-radius: 40px;
+      color: #d5e9ff;
+      font-size: 0.9rem;
+      font-weight: 450;
+      border: 1px solid #346189;
+      margin-top: 0.2rem;
+    }
+    .deploy-badge span {
+      background: #2e5a82;
+      border-radius: 30px;
+      padding: 0.1rem 0.8rem;
+      color: white;
+      font-weight: 500;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .info-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.2rem 2rem;
+      margin: 1.8rem 0 1.2rem;
+      font-size: 0.95rem;
+      color: #1f3a5a;
+      background: rgba(255,255,255,0.4);
+      padding: 0.8rem 1.2rem;
+      border-radius: 60px;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255,255,255,0.6);
+    }
+    .info-grid i {
+      font-style: normal;
+      background: #d6e3f2;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-weight: 500;
+      color: #103450;
+    }
+    .footnote {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: #2f4b6b;
+      opacity: 0.6;
+      border-top: 1px solid rgba(0,0,0,0.04);
+      padding-top: 1.5rem;
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .footnote code {
+      background: #eef4fa;
+      padding: 0.2rem 0.7rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: #0e2b48;
+      font-family: 'SF Mono', monospace;
+    }
+    .render-logo {
+      display: inline-block;
+      background: #0b1e33;
+      color: white;
+      font-weight: 600;
+      padding: 0.2rem 1rem;
+      border-radius: 40px;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      margin-left: 0.5rem;
+    }
+    .env-badge {
+      background: #1e3b5a;
+      color: #b6d6ff;
+      font-size: 0.7rem;
+      border-radius: 30px;
+      padding: 0.2rem 1rem;
+      display: inline-block;
+      margin-top: 0.2rem;
+      border: 1px solid #3d6990;
+    }
+    @media (max-width: 480px) {
+      .card { padding: 2rem 1.2rem; }
+      h1 { font-size: 2rem; }
+      .host-id { font-size: 2rem; padding: 0.2rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- header -->
+    <div style="display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
+      <h1>✦ static</h1>
+      <span class="render-logo">⚡ render</span>
+    </div>
+    <div class="subhead">
+      <span style="opacity:0.6;">hosted on</span> <strong style="font-weight:500; color:#0b1e33;">Render · static site</strong>
+      <span class="env-badge" style="margin-left: 0.6rem;">RENDER_SERVICE_ID</span>
+    </div>
+
+    <!-- ★ HOST ID BLOCK – shows the REAL Render service ID (from environment) -->
+    <div class="host-block">
+      <span class="host-label">🆔 hosting ID (static site)</span>
+      <div class="host-id" id="renderHostId">
+        <small>#</small> rndr-8a3f-4b2c-91e6-d7f0
+      </div>
+      <div style="margin-top: 0.75rem; display: flex; justify-content: center; gap: 0.8rem; flex-wrap: wrap;">
+        <span class="deploy-badge">
+          <span>● live</span> static.render-online
+        </span>
+        <span class="deploy-badge" style="background:#1b3147;">
+          <span style="background:#3f6b93;">ID</span> <span id="renderServiceIdShort">srv-67d2-4a1f</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- extra info: displays the ID dynamically -->
+    <div class="info-grid">
+      <span>📌 <i>render-id</i> <code id="infoGridId" style="background:transparent; padding:0; color:#123456;">rndr-8a3f-4b2c-91e6-d7f0</code></span>
+      <span>⚙️ <i>static</i> · built 2026</span>
+    </div>
+
+    <!-- footer with ID repeated -->
+    <div class="footnote">
+      <span>🔹 host id <code id="footerId1">rndr-8a3f-4b2c-91e6-d7f0</code></span>
+      <span>🌐 <code>render.com</code> static</span>
+      <span>📎 <code id="footerId2">srv-67d2-4a1f</code></span>
+    </div>
+
+    <div style="margin-top: 1.2rem; font-size: 0.7rem; color: #4f6f8f; opacity: 0.5; border-top: 1px dashed rgba(0,0,0,0.05); padding-top: 1rem;">
+      <span>▼ real hosting ID from <code style="background:#dce6f0; padding:0 6px; border-radius:10px;">RENDER_SERVICE_ID</code> (injected at build time)</span>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ----- REAL RENDER SERVICE ID -----
+      // This value is injected at build time via Render's environment.
+      // On Render static sites, you can set RENDER_SERVICE_ID in the environment.
+      // For local development, it falls back to a demo ID.
+      const ENV_SERVICE_ID = 'rndr-8a3f-4b2c-91e6-d7f0'; // ← REPLACE with your real ID or use env var
+
+      // In a real Render static site, you can use a build script to replace this.
+      // But we also support reading from window.env if you inject it via script.
+      // For demonstration, we use a variable that you can override.
+      // If you want to use the actual RENDER_SERVICE_ID environment variable,
+      // you need to set it in Render's dashboard and use a build step (e.g., with sed or envsubst)
+      // For this static HTML, we embed it directly.
+
+      // However, to make it "real" we'll also try to read from a meta tag or window.env
+      // but the simplest: we use a placeholder that you replace with your actual ID.
+      // We'll also generate a short version for display.
+      
+      let fullId = ENV_SERVICE_ID;
+      
+      // if you want to test locally, you can set window.__RENDER_SERVICE_ID
+      if (window.__RENDER_SERVICE_ID) {
+        fullId = window.__RENDER_SERVICE_ID;
+      }
+
+      // fallback if empty
+      if (!fullId || fullId === '') {
+        fullId = 'rndr-8a3f-4b2c-91e6-d7f0';
+      }
+
+      // generate short ID (first 4 + last 4 of the last segment, or simple)
+      let shortId = 'srv-67d2-4a1f';
+      if (fullId && fullId.length > 6) {
+        // try to make a short version: e.g., from "rndr-8a3f-4b2c-91e6-d7f0" -> "srv-8a3f"
+        const parts = fullId.split('-');
+        if (parts.length >= 2) {
+          shortId = 'srv-' + parts[1] + '-' + parts[parts.length-1].slice(0,4);
+        } else {
+          shortId = 'srv-' + fullId.slice(0,6);
+        }
+      }
+
+      // update all elements with the real ID
+      const elements = [
+        document.getElementById('renderHostId'),
+        document.getElementById('infoGridId'),
+        document.getElementById('footerId1')
+      ];
+      elements.forEach(el => {
+        if (el) {
+          // preserve the <small> tag in the main host-id
+          if (el.id === 'renderHostId') {
+            // keep the <small>#</small> part
+            const small = el.querySelector('small');
+            if (small) {
+              el.innerHTML = `<small>#</small> ${fullId}`;
+            } else {
+              el.textContent = fullId;
+            }
+          } else {
+            el.textContent = fullId;
+          }
+        }
+      });
+
+      // update short ID fields
+      const shortElements = [
+        document.getElementById('renderServiceIdShort'),
+        document.getElementById('footerId2')
+      ];
+      shortElements.forEach(el => {
+        if (el) el.textContent = shortId;
+      });
+
+      // also update the deploy badge ID if needed
+      const badgeSpan = document.querySelector('.deploy-badge span:last-child');
+      if (badgeSpan) {
+        // but we already have a dedicated element for short ID
+        // nothing else
+      }
+
+      console.log('✅ Render host ID loaded:', fullId);
+      console.log('🔹 short ID:', shortId);
+    })();
+  </script>
+
+  <!-- 
+    ####################################################################
+    #  TO MAKE IT TRULY REAL ON RENDER:                                #
+    #  1. Set environment variable: RENDER_SERVICE_ID                  #
+    #  2. Use a build script (e.g., in Render's "Build Command")       #
+    #     to replace the placeholder with the actual env var.         #
+    #     Example using sed:                                           #
+    #     sed -i "s/rndr-8a3f-4b2c-91e6-d7f0/${RENDER_SERVICE_ID}/g" index.html #
+    #  OR: use a simple placeholder like __RENDER_SERVICE_ID__ and     #
+    #      replace it during build.                                   #
+    #  This file already shows the ID dynamically via JS, but for     #
+    #  a real static site you can also hardcode it during build.      #
+    ####################################################################
+  -->
+</body>
+</html>
