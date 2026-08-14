@@ -1,336 +1,656 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Render static · real host ID</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    body {
-      background: linear-gradient(145deg, #f6f9fc 0%, #eef2f7 100%);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-      padding: 1.5rem;
-    }
-    .card {
-      max-width: 720px;
-      width: 100%;
-      background: rgba(255,255,255,0.7);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 2.5rem;
-      padding: 3rem 2.5rem;
-      box-shadow: 0 30px 60px -20px rgba(0,20,40,0.25),
-                  0 8px 20px rgba(0,0,0,0.03);
-      border: 1px solid rgba(255,255,255,0.5);
-      text-align: center;
-    }
-    h1 {
-      font-size: 2.4rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      background: linear-gradient(135deg, #0b1e33, #1f3a5f);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      margin-bottom: 0.25rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .subhead {
-      font-size: 1.1rem;
-      color: #2c3e50;
-      opacity: 0.7;
-      font-weight: 400;
-      margin-top: -0.2rem;
-      margin-bottom: 2.2rem;
-      border-bottom: 1px solid rgba(0,0,0,0.04);
-      padding-bottom: 1.2rem;
-    }
-    .host-block {
-      background: #0b1e33;
-      border-radius: 2rem;
-      padding: 1.8rem 1.5rem;
-      margin: 2rem 0 2.2rem;
-      box-shadow: inset 0 2px 6px rgba(0,0,0,0.3), 0 12px 24px -8px rgba(0,20,40,0.3);
-      border: 1px solid #2b4a6f;
-    }
-    .host-label {
-      display: block;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: #8bb3dd;
-      font-weight: 500;
-      margin-bottom: 0.35rem;
-    }
-    .host-id {
-      font-size: 2.6rem;
-      font-weight: 600;
-      font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
-      color: #ffffff;
-      background: rgba(255,255,255,0.05);
-      padding: 0.4rem 1.2rem;
-      border-radius: 80px;
-      display: inline-block;
-      letter-spacing: 0.02em;
-      border: 1px solid #3f6790;
-      box-shadow: 0 1px 0 #5b85b0 inset;
-      word-break: break-all;
-    }
-    .host-id small {
-      font-weight: 300;
-      font-size: 1.4rem;
-      color: #93b9e6;
-      margin-right: 0.3rem;
-    }
-    .deploy-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: #1d3b58;
-      padding: 0.4rem 1.2rem 0.4rem 0.8rem;
-      border-radius: 40px;
-      color: #d5e9ff;
-      font-size: 0.9rem;
-      font-weight: 450;
-      border: 1px solid #346189;
-      margin-top: 0.2rem;
-    }
-    .deploy-badge span {
-      background: #2e5a82;
-      border-radius: 30px;
-      padding: 0.1rem 0.8rem;
-      color: white;
-      font-weight: 500;
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    .info-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 1.2rem 2rem;
-      margin: 1.8rem 0 1.2rem;
-      font-size: 0.95rem;
-      color: #1f3a5a;
-      background: rgba(255,255,255,0.4);
-      padding: 0.8rem 1.2rem;
-      border-radius: 60px;
-      backdrop-filter: blur(4px);
-      border: 1px solid rgba(255,255,255,0.6);
-    }
-    .info-grid i {
-      font-style: normal;
-      background: #d6e3f2;
-      padding: 0.2rem 0.8rem;
-      border-radius: 30px;
-      font-weight: 500;
-      color: #103450;
-    }
-    .footnote {
-      margin-top: 2rem;
-      font-size: 0.85rem;
-      color: #2f4b6b;
-      opacity: 0.6;
-      border-top: 1px solid rgba(0,0,0,0.04);
-      padding-top: 1.5rem;
-      display: flex;
-      justify-content: center;
-      gap: 1.5rem;
-      flex-wrap: wrap;
-    }
-    .footnote code {
-      background: #eef4fa;
-      padding: 0.2rem 0.7rem;
-      border-radius: 20px;
-      font-size: 0.8rem;
-      color: #0e2b48;
-      font-family: 'SF Mono', monospace;
-    }
-    .render-logo {
-      display: inline-block;
-      background: #0b1e33;
-      color: white;
-      font-weight: 600;
-      padding: 0.2rem 1rem;
-      border-radius: 40px;
-      font-size: 0.7rem;
-      letter-spacing: 0.06em;
-      margin-left: 0.5rem;
-    }
-    .env-badge {
-      background: #1e3b5a;
-      color: #b6d6ff;
-      font-size: 0.7rem;
-      border-radius: 30px;
-      padding: 0.2rem 1rem;
-      display: inline-block;
-      margin-top: 0.2rem;
-      border: 1px solid #3d6990;
-    }
-    @media (max-width: 480px) {
-      .card { padding: 2rem 1.2rem; }
-      h1 { font-size: 2rem; }
-      .host-id { font-size: 2rem; padding: 0.2rem 1rem; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudSync - Secure Cloud Storage</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            background: #f5f7fa;
+            color: #2d3748;
+            line-height: 1.6;
+        }
+        
+        /* Loading overlay for attack simulation */
+        #attackOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        #attackOverlay.active {
+            display: flex;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #4299e1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: white;
+            margin-top: 20px;
+            font-size: 1.1rem;
+        }
+        
+        .loading-progress {
+            width: 300px;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        
+        .loading-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: #4299e1;
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+        
+        /* Navbar */
+        .navbar {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 0 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 64px;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2b6cb0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .logo span {
+            color: #4299e1;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+        
+        .nav-links a {
+            color: #4a5568;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        
+        .nav-links a:hover {
+            color: #2b6cb0;
+        }
+        
+        .btn {
+            padding: 8px 20px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        
+        .btn-primary {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #3182ce;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(66, 153, 225, 0.3);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            color: #4299e1;
+            border: 2px solid #4299e1;
+        }
+        
+        .btn-outline:hover {
+            background: #4299e1;
+            color: white;
+        }
+        
+        /* Main Content */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+        
+        .hero {
+            text-align: center;
+            padding: 4rem 0;
+        }
+        
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #2b6cb0, #4299e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .hero p {
+            font-size: 1.25rem;
+            color: #718096;
+            max-width: 600px;
+            margin: 0 auto 2rem;
+        }
+        
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        /* Features Grid */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin: 4rem 0;
+        }
+        
+        .feature-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        }
+        
+        .feature-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .feature-card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .feature-card p {
+            color: #718096;
+        }
+        
+        /* Status Bar */
+        .status-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            margin: 2rem 0;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #4a5568;
+        }
+        
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        
+        .status-dot.green {
+            background: #48bb78;
+        }
+        
+        .status-dot.yellow {
+            background: #ecc94b;
+            animation: pulse 1s infinite;
+        }
+        
+        .status-dot.red {
+            background: #fc8181;
+            animation: pulse 0.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .status-label {
+            font-weight: 500;
+        }
+        
+        .status-value {
+            color: #718096;
+        }
+        
+        /* Terminal Section */
+        .terminal-section {
+            background: #1a202c;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 2rem 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .terminal-header {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .terminal-dot.red { background: #fc8181; }
+        .terminal-dot.yellow { background: #ecc94b; }
+        .terminal-dot.green { background: #48bb78; }
+        
+        .terminal-content {
+            color: #68d391;
+            font-size: 0.9rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .terminal-line {
+            padding: 2px 0;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+        
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+        
+        .terminal-line .prompt {
+            color: #68d391;
+        }
+        
+        .terminal-line .text {
+            color: #e2e8f0;
+        }
+        
+        .terminal-line .warning {
+            color: #ecc94b;
+        }
+        
+        .terminal-line .error {
+            color: #fc8181;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+            
+            .nav-links {
+                gap: 1rem;
+            }
+            
+            .status-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
 </head>
 <body>
-  <div class="card">
-    <!-- header -->
-    <div style="display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
-      <h1>✦ static</h1>
-      <span class="render-logo">⚡ render</span>
-    </div>
-    <div class="subhead">
-      <span style="opacity:0.6;">hosted on</span> <strong style="font-weight:500; color:#0b1e33;">Render · static site</strong>
-      <span class="env-badge" style="margin-left: 0.6rem;">RENDER_SERVICE_ID</span>
+    <!-- Attack Overlay -->
+    <div id="attackOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">Loading...</div>
+        <div class="loading-progress">
+            <div class="loading-progress-bar" id="progressBar"></div>
+        </div>
     </div>
 
-    <!-- ★ HOST ID BLOCK – shows the REAL Render service ID (from environment) -->
-    <div class="host-block">
-      <span class="host-label">🆔 hosting ID (static site)</span>
-      <div class="host-id" id="renderHostId">
-        <small>#</small> rndr-8a3f-4b2c-91e6-d7f0
-      </div>
-      <div style="margin-top: 0.75rem; display: flex; justify-content: center; gap: 0.8rem; flex-wrap: wrap;">
-        <span class="deploy-badge">
-          <span>● live</span> static.render-online
-        </span>
-        <span class="deploy-badge" style="background:#1b3147;">
-          <span style="background:#3f6b93;">ID</span> <span id="renderServiceIdShort">srv-67d2-4a1f</span>
-        </span>
-      </div>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                ☁️ Cloud<span>Sync</span>
+            </div>
+            <div class="nav-links">
+                <a href="#">Features</a>
+                <a href="#">Pricing</a>
+                <a href="#">About</a>
+                <button class="btn btn-primary">Sign Up</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container" id="mainContent">
+        <section class="hero">
+            <h1>Secure Cloud Storage Made Simple</h1>
+            <p>Store, sync, and share your files with enterprise-grade security. Access from anywhere.</p>
+            <div class="hero-buttons">
+                <button class="btn btn-primary">Get Started Free</button>
+                <button class="btn btn-outline">Learn More</button>
+            </div>
+        </section>
+
+        <!-- Status Bar -->
+        <div class="status-bar" id="statusBar">
+            <div class="status-item">
+                <span class="status-dot green" id="statusDot"></span>
+                <span class="status-label">System Status:</span>
+                <span class="status-value" id="systemStatus">Operational</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Response Time:</span>
+                <span class="status-value" id="responseTime">45ms</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Uptime:</span>
+                <span class="status-value" id="uptime">99.9%</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Active Users:</span>
+                <span class="status-value" id="activeUsers">1,247</span>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <h3>End-to-End Encryption</h3>
+                <p>Your files are encrypted before they leave your device. Only you hold the keys.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Lightning Fast</h3>
+                <p>Optimized global CDN ensures your files are always available at blazing speeds.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔄</div>
+                <h3>Real-time Sync</h3>
+                <p>Changes sync instantly across all your devices. Work from anywhere.</p>
+            </div>
+        </div>
+
+        <!-- Terminal -->
+        <div class="terminal-section">
+            <div class="terminal-header">
+                <span class="terminal-dot red"></span>
+                <span class="terminal-dot yellow"></span>
+                <span class="terminal-dot green"></span>
+                <span style="color: #a0aec0; margin-left: 8px; font-size: 0.8rem;">system-log</span>
+            </div>
+            <div class="terminal-content" id="terminal">
+                <div class="terminal-line">
+                    <span class="prompt">$ </span>
+                    <span class="text">System initialized successfully</span>
+                </div>
+                <div class="terminal-line">
+                    <span class="prompt">$ </span>
+                    <span class="text">Monitoring active connections...</span>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- extra info: displays the ID dynamically -->
-    <div class="info-grid">
-      <span>📌 <i>render-id</i> <code id="infoGridId" style="background:transparent; padding:0; color:#123456;">rndr-8a3f-4b2c-91e6-d7f0</code></span>
-      <span>⚙️ <i>static</i> · built 2026</span>
-    </div>
-
-    <!-- footer with ID repeated -->
-    <div class="footnote">
-      <span>🔹 host id <code id="footerId1">rndr-8a3f-4b2c-91e6-d7f0</code></span>
-      <span>🌐 <code>render.com</code> static</span>
-      <span>📎 <code id="footerId2">srv-67d2-4a1f</code></span>
-    </div>
-
-    <div style="margin-top: 1.2rem; font-size: 0.7rem; color: #4f6f8f; opacity: 0.5; border-top: 1px dashed rgba(0,0,0,0.05); padding-top: 1rem;">
-      <span>▼ real hosting ID from <code style="background:#dce6f0; padding:0 6px; border-radius:10px;">RENDER_SERVICE_ID</code> (injected at build time)</span>
-    </div>
-  </div>
-
-  <script>
-    (function() {
-      // ----- REAL RENDER SERVICE ID -----
-      // This value is injected at build time via Render's environment.
-      // On Render static sites, you can set RENDER_SERVICE_ID in the environment.
-      // For local development, it falls back to a demo ID.
-      const ENV_SERVICE_ID = 'rndr-8a3f-4b2c-91e6-d7f0'; // ← REPLACE with your real ID or use env var
-
-      // In a real Render static site, you can use a build script to replace this.
-      // But we also support reading from window.env if you inject it via script.
-      // For demonstration, we use a variable that you can override.
-      // If you want to use the actual RENDER_SERVICE_ID environment variable,
-      // you need to set it in Render's dashboard and use a build step (e.g., with sed or envsubst)
-      // For this static HTML, we embed it directly.
-
-      // However, to make it "real" we'll also try to read from a meta tag or window.env
-      // but the simplest: we use a placeholder that you replace with your actual ID.
-      // We'll also generate a short version for display.
-      
-      let fullId = ENV_SERVICE_ID;
-      
-      // if you want to test locally, you can set window.__RENDER_SERVICE_ID
-      if (window.__RENDER_SERVICE_ID) {
-        fullId = window.__RENDER_SERVICE_ID;
-      }
-
-      // fallback if empty
-      if (!fullId || fullId === '') {
-        fullId = 'rndr-8a3f-4b2c-91e6-d7f0';
-      }
-
-      // generate short ID (first 4 + last 4 of the last segment, or simple)
-      let shortId = 'srv-67d2-4a1f';
-      if (fullId && fullId.length > 6) {
-        // try to make a short version: e.g., from "rndr-8a3f-4b2c-91e6-d7f0" -> "srv-8a3f"
-        const parts = fullId.split('-');
-        if (parts.length >= 2) {
-          shortId = 'srv-' + parts[1] + '-' + parts[parts.length-1].slice(0,4);
-        } else {
-          shortId = 'srv-' + fullId.slice(0,6);
-        }
-      }
-
-      // update all elements with the real ID
-      const elements = [
-        document.getElementById('renderHostId'),
-        document.getElementById('infoGridId'),
-        document.getElementById('footerId1')
-      ];
-      elements.forEach(el => {
-        if (el) {
-          // preserve the <small> tag in the main host-id
-          if (el.id === 'renderHostId') {
-            // keep the <small>#</small> part
-            const small = el.querySelector('small');
-            if (small) {
-              el.innerHTML = `<small>#</small> ${fullId}`;
-            } else {
-              el.textContent = fullId;
+    <script>
+        // State
+        let isUnderAttack = false;
+        let attackIntensity = 0;
+        let attackInterval = null;
+        
+        // DOM Elements
+        const overlay = document.getElementById('attackOverlay');
+        const progressBar = document.getElementById('progressBar');
+        const loadingText = document.getElementById('loadingText');
+        const statusDot = document.getElementById('statusDot');
+        const systemStatus = document.getElementById('systemStatus');
+        const responseTime = document.getElementById('responseTime');
+        const uptime = document.getElementById('uptime');
+        const activeUsers = document.getElementById('activeUsers');
+        const terminal = document.getElementById('terminal');
+        
+        // Add terminal line
+        function addTerminalLine(text, type = 'text') {
+            const line = document.createElement('div');
+            line.className = 'terminal-line';
+            line.innerHTML = `<span class="prompt">$ </span><span class="${type}">${text}</span>`;
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+            
+            // Keep terminal manageable
+            if (terminal.children.length > 30) {
+                terminal.removeChild(terminal.firstChild);
             }
-          } else {
-            el.textContent = fullId;
-          }
         }
-      });
-
-      // update short ID fields
-      const shortElements = [
-        document.getElementById('renderServiceIdShort'),
-        document.getElementById('footerId2')
-      ];
-      shortElements.forEach(el => {
-        if (el) el.textContent = shortId;
-      });
-
-      // also update the deploy badge ID if needed
-      const badgeSpan = document.querySelector('.deploy-badge span:last-child');
-      if (badgeSpan) {
-        // but we already have a dedicated element for short ID
-        // nothing else
-      }
-
-      console.log('✅ Render host ID loaded:', fullId);
-      console.log('🔹 short ID:', shortId);
-    })();
-  </script>
-
-  <!-- 
-    ####################################################################
-    #  TO MAKE IT TRULY REAL ON RENDER:                                #
-    #  1. Set environment variable: RENDER_SERVICE_ID                  #
-    #  2. Use a build script (e.g., in Render's "Build Command")       #
-    #     to replace the placeholder with the actual env var.         #
-    #     Example using sed:                                           #
-    #     sed -i "s/rndr-8a3f-4b2c-91e6-d7f0/${RENDER_SERVICE_ID}/g" index.html #
-    #  OR: use a simple placeholder like __RENDER_SERVICE_ID__ and     #
-    #      replace it during build.                                   #
-    #  This file already shows the ID dynamically via JS, but for     #
-    #  a real static site you can also hardcode it during build.      #
-    ####################################################################
-  -->
+        
+        // Update UI based on attack state
+        function updateUI() {
+            if (isUnderAttack) {
+                // Show overlay
+                overlay.classList.add('active');
+                
+                // Update progress
+                const progress = Math.max(5, 100 - (attackIntensity * 90));
+                progressBar.style.width = progress + '%';
+                
+                // Update loading text
+                const messages = [
+                    'Loading...',
+                    'Connecting to server...',
+                    'Encrypting data...',
+                    'Syncing files...',
+                    'Almost there...'
+                ];
+                const index = Math.floor(Math.random() * messages.length);
+                loadingText.textContent = messages[index];
+                
+                // Update status
+                statusDot.className = 'status-dot red';
+                systemStatus.textContent = 'Degraded Performance';
+                systemStatus.style.color = '#fc8181';
+                
+                // Update metrics
+                const baseResponse = 45;
+                const newResponse = Math.round(baseResponse + (attackIntensity * 500));
+                responseTime.textContent = newResponse + 'ms';
+                responseTime.style.color = '#fc8181';
+                
+                const newUptime = Math.max(80, 99.9 - (attackIntensity * 20));
+                uptime.textContent = newUptime.toFixed(1) + '%';
+                uptime.style.color = newUptime < 90 ? '#fc8181' : '#ecc94b';
+                
+                const baseUsers = 1247;
+                const newUsers = Math.round(baseUsers * (1 + attackIntensity * 3));
+                activeUsers.textContent = newUsers.toLocaleString();
+                
+                // Random terminal warnings
+                if (Math.random() < attackIntensity * 0.3) {
+                    const warnings = [
+                        '⚠️ High latency detected',
+                        '⚠️ Connection timeout',
+                        '⚠️ Packet loss: ' + Math.round(attackIntensity * 40) + '%',
+                        '⚠️ Server load: ' + Math.round(attackIntensity * 100) + '%',
+                        '⚠️ Unusual traffic pattern detected'
+                    ];
+                    addTerminalLine(warnings[Math.floor(Math.random() * warnings.length)], 'warning');
+                }
+                
+                if (Math.random() < attackIntensity * 0.1) {
+                    addTerminalLine('❌ Connection reset by peer', 'error');
+                }
+            } else {
+                // Hide overlay
+                overlay.classList.remove('active');
+                
+                // Reset status
+                statusDot.className = 'status-dot green';
+                systemStatus.textContent = 'Operational';
+                systemStatus.style.color = '';
+                responseTime.textContent = '45ms';
+                responseTime.style.color = '';
+                uptime.textContent = '99.9%';
+                uptime.style.color = '';
+                activeUsers.textContent = '1,247';
+                
+                // Add occasional normal terminal messages
+                if (Math.random() < 0.05) {
+                    const messages = [
+                        '📊 System health check passed',
+                        '🔒 Security scan complete',
+                        '📡 Connection stable',
+                        '💾 Backup completed',
+                        '🔄 Sync in progress...'
+                    ];
+                    addTerminalLine(messages[Math.floor(Math.random() * messages.length)]);
+                }
+            }
+        }
+        
+        // Start attack
+        function startAttack(intensity) {
+            if (attackInterval) {
+                clearInterval(attackInterval);
+            }
+            
+            isUnderAttack = true;
+            attackIntensity = Math.min(1, Math.max(0.1, intensity));
+            
+            addTerminalLine('🚨 DDoS attack detected!', 'error');
+            addTerminalLine(`💥 Intensity: ${Math.round(attackIntensity * 100)}%`, 'warning');
+            
+            updateUI();
+            
+            // Fluctuate intensity
+            attackInterval = setInterval(() => {
+                if (isUnderAttack) {
+                    attackIntensity = Math.max(0.1, Math.min(1, attackIntensity + (Math.random() - 0.5) * 0.1));
+                    updateUI();
+                }
+            }, 1000);
+        }
+        
+        // Stop attack
+        function stopAttack() {
+            if (attackInterval) {
+                clearInterval(attackInterval);
+                attackInterval = null;
+            }
+            
+            isUnderAttack = false;
+            attackIntensity = 0;
+            
+            addTerminalLine('✅ Attack mitigated - System recovering', 'text');
+            updateUI();
+        }
+        
+        // Check URL parameters
+        function checkURLParams() {
+            const params = new URLSearchParams(window.location.search);
+            const cmd = params.get('cmd');
+            
+            if (cmd === 'attack') {
+                const intensity = parseFloat(params.get('intensity')) || 0.5;
+                startAttack(intensity);
+                
+                // Clean URL
+                window.history.replaceState({}, document.title, window.location.pathname);
+                return true;
+            } else if (cmd === 'stop') {
+                stopAttack();
+                window.history.replaceState({}, document.title, window.location.pathname);
+                return true;
+            } else if (cmd === 'status') {
+                const status = isUnderAttack ? 'Under Attack!' : 'Normal';
+                addTerminalLine(`📊 Status: ${status}`);
+                window.history.replaceState({}, document.title, window.location.pathname);
+                return true;
+            }
+            
+            return false;
+        }
+        
+        // Auto status updates
+        setInterval(() => {
+            if (!isUnderAttack) {
+                updateUI();
+            }
+        }, 5000);
+        
+        // Check for commands on load
+        checkURLParams();
+        
+        // Add initial terminal messages
+        setTimeout(() => {
+            addTerminalLine('🔐 Secure connection established');
+        }, 1000);
+        
+        setTimeout(() => {
+            addTerminalLine('📡 Ready for commands');
+        }, 2000);
+        
+        console.log('🌐 CloudSync is running!');
+        console.log('Commands: ?cmd=attack&intensity=0.7 or ?cmd=stop');
+    </script>
 </body>
 </html>
